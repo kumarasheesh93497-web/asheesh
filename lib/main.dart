@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+
 import 'plant_disease_model.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -41,11 +43,55 @@ class _MyHomePageState extends State<MyHomePage> {
   Future<void> scanPlant() async {
     final XFile? image = await picker.pickImage(source: ImageSource.camera);
 
-    if (image == null) {
-      return;
-    }
+    if (image == null) return;
 
-    print("Image captured: ${image.path}");
+    try {
+      final prediction = await model.predict(File(image.path));
+
+      if (!mounted) return;
+
+      showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text("Plant Disease Result"),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.file(
+                  File(image.path),
+                  height: 180,
+                  width: 180,
+                  fit: BoxFit.cover,
+                ),
+                const SizedBox(height: 15),
+                Text(
+                  prediction.disease,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  "Confidence: ${(prediction.confidence * 100).toStringAsFixed(2)}%",
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text("OK"),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      print("Prediction error: $e");
+    }
   }
 
   @override
@@ -244,6 +290,8 @@ class _MyHomePageState extends State<MyHomePage> {
                     pesticideCard("assets/images/cosko.jpeg"),
                     pesticideCard("assets/images/gogo.jpeg"),
                     pesticideCard("assets/images/pestiside.jpeg"),
+                    pesticideCard('assets/images/para.jpeg'),
+                    pesticideCard('assets/images/trim.jpeg'),
                   ],
                 ),
               ),
