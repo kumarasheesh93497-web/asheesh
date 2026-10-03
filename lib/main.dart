@@ -41,10 +41,44 @@ class _MyHomePageState extends State<MyHomePage> {
   // ================= SCAN PLANT =================
 
   Future<void> scanPlant() async {
-    final XFile? image = await picker.pickImage(source: ImageSource.camera);
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text(
+                  "Select Image",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt),
+                title: const Text("Camera"),
+                onTap: () {
+                  Navigator.pop(context, ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo),
+                title: const Text("Gallery"),
+                onTap: () {
+                  Navigator.pop(context, ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (source == null) return;
+
+    final XFile? image = await picker.pickImage(source: source);
 
     if (image == null) return;
-
     try {
       final prediction = await model.predict(File(image.path));
 
